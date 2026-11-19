@@ -13,38 +13,33 @@
 import './style.css'
 import { instruments } from './data/instruments'
 
-// main.ts 从 string-canvas.ts 引入一个叫 mountStringCanvas 的函数
-// 所以，main.ts 获得了调用这个函数的能力
-import {
-  mountStringCanvas,
-  vibrateString,
-} from './canvas/string-canvas'
+// 引入古琴静态字弦绘制功能
+import { mountStringCanvas } from './canvas/guqin-zx-canvas'
+import { mountUkuleleStringCanvas } from './canvas/ukulele-zx-canvas'
+import { mountBassStringCanvas } from './canvas/bass-zx-canvas'
+import { mountHarpStringCanvas } from './canvas/harp-zx-canvas'
+import { mountKrarStringCanvas } from './canvas/krar-zx-canvas'
 
-// main.ts 从 navigation-handler.ts 引入导航点击的监听功能
-// 这样 main.ts 自己就不需要再写 addEventListener 了
+// 引入导航点击监听功能
 import { setupNavigationHandler } from './interaction/navigation-handler'
 
+// ========================================
+// 当前状态
+// ========================================
 
-
-
-
-// 记住当前状态：currentIndex，现在是第几种乐器 维护当前乐器
 // 0 代表第一种乐器：古琴
 let currentIndex = 0
 
+// ========================================
+// 页面容器
+// ========================================
 
-// index.html 先提供了一个空的容器，名字叫 app
-// main.ts 通过 document.querySelector('#app') 找到这个容器
-// const app = ... 把找到的容器保存到变量 app 里
 const app = document.querySelector<HTMLDivElement>('#app')!
-
 
 // ========================================
 // 一、生成页面
 // ========================================
 
-// render() 里用 instrument.name、instrument.image、instrument.description 拼出 HTML，塞进 app
-// 这一步是“让页面显示当前乐器”
 function render() {
   const instrument = instruments[currentIndex]
 
@@ -52,19 +47,6 @@ function render() {
     <main>
       <section class="introduction">
         <p>${instrument.description}</p>
-
-        ${
-          instrument.stringConfig
-            ? `
-              <button
-                id="test-vibration"
-                type="button"
-              >
-                测试：拨动第一根字弦
-              </button>
-            `
-            : ''
-        }
       </section>
 
       <section class="instrument">
@@ -93,36 +75,50 @@ function render() {
     </main>
   `
 
-  // 创建字弦 Canvas
-  mountStringCanvas(instrument)
+  // ========================================
+  // 二、清理上一种乐器的 Canvas
+  // ========================================
 
-  // 绑定测试按钮
-  const testButton =
-    app.querySelector<HTMLButtonElement>('#test-vibration')
+  const oldCanvases = app.querySelectorAll(
+    '.instrument canvas.string-canvas',
+  )
 
-  testButton?.addEventListener('click', () => {
-    vibrateString(0)
-  })
+  oldCanvases.forEach((canvas) => canvas.remove())
+
+  // ========================================
+  // 三、根据当前乐器选择绘制模块
+  // ========================================
+
+  if (instrument.id === 'guqin') {
+    mountStringCanvas(instrument)
+  } else if (instrument.id === 'ukulele') {
+    mountUkuleleStringCanvas(instrument)
+  } else if (instrument.id === 'bass') {
+    mountBassStringCanvas(instrument)
+  } else if (instrument.id === 'harp') {
+    mountHarpStringCanvas(instrument)
+  } else if (instrument.id === 'krar') {
+    mountKrarStringCanvas(instrument)
+  }
+
+  // 其他乐器暂时不绘制字弦
 }
 
-
 // ========================================
-// 二、接收用户选择
+// 四、接收用户选择
 // ========================================
 
-// 交给 navigation-handler.ts 的回调
-// app：告诉它“在哪个容器上监听点击” app → 赋给形参 root
-// (index) => { ... }：这是回调函数，你交给它，它先存着，不执行
-// app → 赋给形参 root
-// 用户点了导航按钮，它判断出 index 之后，才调用这段代码，并把 index 传进来
+// 将导航事件交给 navigation-handler.ts 处理
 setupNavigationHandler(app, (index) => {
-  // 更新当前乐器的位置
-  currentIndex = index // parameter index → 赋给 currentIndex
+  // 更新当前乐器索引
+  currentIndex = index
 
-  // 根据新的乐器位置，重新生成页面
+  // 根据新的乐器状态重新生成页面
   render()
 })
 
-
+// ========================================
+// 五、首次渲染
+// ========================================
 
 render()

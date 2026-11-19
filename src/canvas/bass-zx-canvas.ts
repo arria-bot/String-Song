@@ -1,12 +1,22 @@
+// ========================================
+// canvas/bass-zx-canvas.ts
+// 电贝斯静态字弦绘制
+//
+// 负责：
+// 1. 读取 bass.ts 中的琴弦坐标和《John Henry》歌词
+// 2. 将文字沿琴弦从 start → end 方向排列
+// 3. 正确处理英文标点、换行符、引号、撇号
+// 4. 根据实际字符宽度进行排版，避免重叠
+//
+// 使用方式：
+//   import { mountBassStringCanvas } from './canvas/bass-zx-canvas'
+//   mountBassStringCanvas(instrument)
+// ========================================
 
 import type { Instrument, StringLine } from '../types'
-import {
-  startStringVibration,
-  type VibrationOptions,
-} from './string-animation'
 
 // ========================================
-// 字符排版数据
+// 类型定义
 // ========================================
 
 export type Glyph = {
@@ -17,52 +27,42 @@ export type Glyph = {
   fontSize: number
 }
 
-// 一根琴弦及其对应的字符
 export type StringGroup = {
   line: StringLine
   glyphs: Glyph[]
 }
-
-// ========================================
-// 当前画布状态
-// ========================================
 
 type CanvasState = {
   canvas: HTMLCanvasElement
   image: HTMLImageElement
   container: HTMLElement
   instrument: Instrument
-
-  // 所有琴弦的排版数据
   groups: StringGroup[]
-
-  // 当前画布的坐标缩放比例
   scaleX: number
   scaleY: number
-
-  // 当前正在运行的动画取消函数
-  cancelAnimations: Map<number, () => void>
 }
 
-let current: CanvasState | null = null
+// ========================================
+// 模块状态
+// ========================================
 
+let current: CanvasState | null = null
 let resizeListening = false
 
 // ========================================
-// 文字排版参数
-// 单位：原图像素
+// 文字排版参数（电贝斯专用）
 // ========================================
 
-const TEXT_COLOR = 'rgba(255, 228, 184, 0.95)'
+const TEXT_COLOR = 'rgba(192, 210, 235, 0.92)'
 
-const FONT_FAMILY = '"Source Han Serif SC", serif'
+const FONT_FAMILY = '"Noto Sans", "Arial Black", "Helvetica Neue", Arial, sans-serif'
 
 const TYPOGRAPHY = {
-  maxFontSize: 40,
-  minFontSize: 18,
+  maxFontSize: 38,
+  minFontSize: 16,
 
-  maxCharSpacing: 20,
-  minCharSpacing: 8,
+  maxCharSpacing: 16,
+  minCharSpacing: 6,
 }
 
 const FONT_LOAD_TIMEOUT = 4000
@@ -70,11 +70,10 @@ const FONT_LOAD_TIMEOUT = 4000
 let fontReady = false
 
 // ========================================
-// 对外入口：创建字弦画布
+// 对外入口：创建电贝斯字弦画布
 // ========================================
 
-export function mountStringCanvas(instrument: Instrument): void {
-  // 没有字弦配置的乐器不需要创建 canvas
+export function mountBassStringCanvas(instrument: Instrument): void {
   if (!instrument.stringConfig) {
     destroyCurrentCanvas()
     return
@@ -86,11 +85,10 @@ export function mountStringCanvas(instrument: Instrument): void {
   const image = container.querySelector<HTMLImageElement>('img')
   if (!image) return
 
-  // 移除之前的画布和动画
   destroyCurrentCanvas()
 
   const canvas = document.createElement('canvas')
-  canvas.className = 'string-canvas'
+  canvas.className = 'string-canvas bass-string-canvas'
   container.append(canvas)
 
   const state: CanvasState = {
@@ -101,29 +99,23 @@ export function mountStringCanvas(instrument: Instrument): void {
     groups: [],
     scaleX: 1,
     scaleY: 1,
-    cancelAnimations: new Map(),
   }
 
   current = state
 
-  // 等待图片和字体加载
   const imageReady =
     image.naturalWidth === 0
       ? new Promise<void>((resolve) => {
-          image.addEventListener('load', () => resolve(), {
-            once: true,
-          })
+          image.addEventListener('load', () => resolve(), { once: true })
         })
       : Promise.resolve()
 
   Promise.all([imageReady, ensureFontLoaded()]).then(() => {
-    // 防止乐器切换后，旧画布继续绘制
     if (current === state) {
       draw()
     }
   })
 
-  // 只绑定一次 resize 监听
   if (!resizeListening) {
     window.addEventListener('resize', draw)
     resizeListening = true
@@ -136,94 +128,30 @@ export function mountStringCanvas(instrument: Instrument): void {
 
 function destroyCurrentCanvas(): void {
   if (!current) return
-
-  // 停止所有正在运行的动画
-  for (const cancel of current.cancelAnimations.values()) {
-    cancel()
-  }
-
-  current.cancelAnimations.clear()
-
-  // 移除 Canvas
   current.canvas.remove()
-
   current = null
-}
-
-// ========================================
-// 对外入口：主动触发某根琴弦振动
-// ========================================
-
-export function vibrateString(
-  index: number,
-  options: VibrationOptions = {},
-): void {
-  if (!current) return
-
-  const state = current
-  const group = state.groups[index]
-
-  if (!group || group.glyphs.length === 0) return
-
-  // 如果同一根琴弦正在振动，先停止旧动画
-  state.cancelAnimations.get(index)?.()
-  state.cancelAnimations.delete(index)
-
-  const cancel = startStringVibration(
-    group.glyphs,
-    group.line,
-    (animatedGlyphs) => {
-      // 乐器已经切换，不再绘制旧画布
-      if (current !== state) return
-
-      // 重绘全部琴弦
-      renderGroups(index, animatedGlyphs)
-    },
-    options,
-  )
-
-  state.cancelAnimations.set(index, cancel)
 }
 
 // ========================================
 // 重绘全部琴弦
 // ========================================
 
-function renderGroups(
-  animatedIndex?: number,
-  animatedGlyphs?: Glyph[],
-): void {
+function renderGroups(): void {
   if (!current) return
 
   const state = current
-
   const ctx = state.canvas.getContext('2d')
   if (!ctx) return
 
-  ctx.clearRect(
-    0,
-    0,
-    state.canvas.width,
-    state.canvas.height,
-  )
+  ctx.clearRect(0, 0, state.canvas.width, state.canvas.height)
 
-  state.groups.forEach((group, index) => {
-    const glyphs =
-      index === animatedIndex && animatedGlyphs
-        ? animatedGlyphs
-        : group.glyphs
-
-    drawGlyphs(
-      ctx,
-      glyphs,
-      state.scaleX,
-      state.scaleY,
-    )
+  state.groups.forEach((group) => {
+    drawGlyphs(ctx, group.glyphs, state.scaleX, state.scaleY)
   })
 }
 
 // ========================================
-// 确保思源宋体加载完成
+// 确保字体加载完成
 // ========================================
 
 async function ensureFontLoaded(): Promise<void> {
@@ -236,7 +164,6 @@ async function ensureFontLoaded(): Promise<void> {
       await document.fonts.load(
         `${TYPOGRAPHY.maxFontSize}px ${FONT_FAMILY}`,
       )
-
       await document.fonts.ready
     } catch {
       // 加载失败时使用回退字体
@@ -290,13 +217,7 @@ function draw(): void {
   if (!current) return
 
   const state = current
-
-  const {
-    canvas,
-    image,
-    container,
-    instrument,
-  } = state
+  const { canvas, image, container, instrument } = state
 
   if (image.naturalWidth === 0 || image.naturalHeight === 0) {
     return
@@ -305,10 +226,6 @@ function draw(): void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
 
-  // ========================================
-  // 第一步：获取图片显示尺寸
-  // ========================================
-
   const imageRect = image.getBoundingClientRect()
   const containerRect = container.getBoundingClientRect()
 
@@ -316,27 +233,15 @@ function draw(): void {
     return
   }
 
-  // ========================================
-  // 第二步：让 Canvas 覆盖在图片上
-  // ========================================
-
   canvas.style.left = `${imageRect.left - containerRect.left}px`
   canvas.style.top = `${imageRect.top - containerRect.top}px`
   canvas.style.width = `${imageRect.width}px`
   canvas.style.height = `${imageRect.height}px`
 
-  // ========================================
-  // 第三步：设置 Canvas 内部像素尺寸
-  // ========================================
-
   const pixelRatio = window.devicePixelRatio || 1
 
   canvas.width = Math.round(imageRect.width * pixelRatio)
   canvas.height = Math.round(imageRect.height * pixelRatio)
-
-  // ========================================
-  // 第四步：获取琴弦配置和诗歌
-  // ========================================
 
   const strings = instrument.stringConfig?.strings
   const text = instrument.stringConfig?.text
@@ -346,22 +251,10 @@ function draw(): void {
     return
   }
 
-  // ========================================
-  // 第五步：计算原图坐标到 Canvas 的缩放比例
-  // ========================================
-
   state.scaleX = canvas.width / image.naturalWidth
   state.scaleY = canvas.height / image.naturalHeight
 
-  // ========================================
-  // 第六步：生成每根琴弦的排版数据
-  // ========================================
-
   state.groups = layoutStrings(strings, text)
-
-  // ========================================
-  // 第七步：绘制所有琴弦
-  // ========================================
 
   renderGroups()
 }
@@ -376,6 +269,10 @@ function layoutStrings(
 ): StringGroup[] {
   const groups: StringGroup[] = []
 
+  // Unicode 安全：将文本拆分为独立字符（保留换行符作为自然停顿）
+  const chars = Array.from(text)
+
+  // 贝斯的弦从右上到左下，按 start.y 从上到下排序
   const orderedStrings = [...strings].sort(
     (a, b) => a.start.y - b.start.y,
   )
@@ -385,7 +282,7 @@ function layoutStrings(
   for (const line of orderedStrings) {
     const result = layoutTextAlongString(
       line,
-      text,
+      chars,
       charIndex,
       TYPOGRAPHY.maxFontSize,
       TYPOGRAPHY.minFontSize,
@@ -410,7 +307,7 @@ function layoutStrings(
 
 function layoutTextAlongString(
   line: StringLine,
-  text: string,
+  chars: string[],
   startIndex: number,
   maxFontSize: number,
   minFontSize: number,
@@ -425,7 +322,7 @@ function layoutTextAlongString(
 
   const length = Math.hypot(dx, dy)
 
-  if (length < 1 || text.length === 0) {
+  if (length < 1 || chars.length === 0) {
     return {
       glyphs: [],
       nextIndex: startIndex,
@@ -441,19 +338,15 @@ function layoutTextAlongString(
 
   let cursor = 0
 
-  const maxCount = text.length * 2
+  const maxCount = chars.length * 2
 
   while (glyphs.length < maxCount) {
-    const character =
-      text[(startIndex + glyphs.length) % text.length]
+    const charIndex = (startIndex + glyphs.length) % chars.length
+    const character = chars[charIndex]
 
     let position = cursor / length
 
-    let fontSize = lerp(
-      maxFontSize,
-      minFontSize,
-      position,
-    )
+    let fontSize = lerp(maxFontSize, minFontSize, position)
 
     let measureCtx = getMeasureContext(fontSize)
 
@@ -465,11 +358,7 @@ function layoutTextAlongString(
 
     position = center / length
 
-    fontSize = lerp(
-      maxFontSize,
-      minFontSize,
-      position,
-    )
+    fontSize = lerp(maxFontSize, minFontSize, position)
 
     measureCtx = getMeasureContext(fontSize)
 

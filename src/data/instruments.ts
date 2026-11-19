@@ -10,6 +10,14 @@ import type { Instrument } from '../types'
 // 从 string-configs/guqin.ts 拿古琴的字弦配置
 import { guqinStringConfig } from './string-configs/guqin'
 
+import { ukuleleStringConfig } from './string-configs/ukulele'
+
+import { bassStringConfig } from './string-configs/bass'
+
+import { harpStringConfig } from './string-configs/harp'
+
+import { krarStringConfig } from './string-configs/krar'
+
 // 这是一个由 Instrument 类型对象组成的 array
 // export：对外公开。const：常量，不能被修改。instruments：变量名。Instrument[]：类型是 Instrument 类型的数组
 export const instruments: Instrument[] = [
@@ -27,6 +35,7 @@ export const instruments: Instrument[] = [
     englishName: 'Ukulele',
     image: '/images/ukulele.png',
     description: '夏威夷代表性拨弦乐器',
+    stringConfig: ukuleleStringConfig,
   },
   {
     id: 'bass',
@@ -34,6 +43,7 @@ export const instruments: Instrument[] = [
     englishName: 'Electric Bass',
     image: '/images/bass.png',
     description: '现代电声拨弦乐器',
+    stringConfig: bassStringConfig,
   },
   {
     id: 'harp',
@@ -41,6 +51,7 @@ export const instruments: Instrument[] = [
     englishName: 'Harp',
     image: '/images/harp.png',
     description: '具有悠久历史的拨弦乐器',
+    stringConfig: harpStringConfig,
   },
   {
     id: 'krar',
@@ -48,5 +59,6 @@ export const instruments: Instrument[] = [
     englishName: 'Krar',
     image: '/images/krar.png',
     description: '埃塞俄比亚传统里拉琴',
+    stringConfig: krarStringConfig,
   },
 ]
