@@ -300,7 +300,7 @@ function draw(): void {
   // 第六步：生成每根琴弦的排版数据
   // ========================================
 
-  state.groups = layoutStrings(strings, text)
+  state.groups = getGuqinLayout(strings, text)
 
   // ========================================
   // 第七步：绘制所有静态字弦
@@ -313,7 +313,7 @@ function draw(): void {
 // 生成全部琴弦的字符排版数据
 // ========================================
 
-function layoutStrings(
+export function getGuqinLayout(
   strings: StringLine[],
   text: string,
 ): StringGroup[] {

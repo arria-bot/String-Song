@@ -1,16 +1,10 @@
+
 // ========================================
 // canvas/harp-zx-canvas.ts
-// 竖琴静态字弦绘制
+// 竖琴静态字弦绘制 — 11 弦版本
 //
-// 负责：
-// 1. 读取 harp.ts 中的 47 根琴弦坐标和《O Fortuna》歌词
-// 2. 将拉丁文字沿琴弦从 start → end 方向排列
-// 3. 正确处理换行符、空格、拉丁文标点
-// 4. 根据实际字符宽度进行排版，47 根弦之间不重叠
-//
-// 使用方式：
-//   import { mountHarpStringCanvas } from './canvas/harp-zx-canvas'
-//   mountHarpStringCanvas(instrument)
+// 适配新的 11 弦竖琴图片
+// 视觉方向：大字号、舒展、明亮、灵动
 // ========================================
 
 import type { Instrument, StringLine } from '../types'
@@ -50,19 +44,23 @@ let current: CanvasState | null = null
 let resizeListening = false
 
 // ========================================
-// 文字排版参数（竖琴专用）
+// 文字排版参数（11 弦竖琴专用）
 // ========================================
 
-const TEXT_COLOR = 'rgba(155, 113, 54, 0.95)'
+// 明亮的香槟金
+const TEXT_COLOR = 'rgba(245, 220, 155, 0.98)'
 
-const FONT_FAMILY = '"Noto Serif", "Cinzel", "Times New Roman", Georgia, serif'
+const FONT_FAMILY =
+  '"Noto Serif", "Cinzel", "Times New Roman", Georgia, serif'
 
+// 增大字号，让字符更加醒目
 const TYPOGRAPHY = {
-  maxFontSize: 18,
-  minFontSize: 8,
+  maxFontSize: 44,
+  minFontSize: 28,
 
-  maxCharSpacing: 8,
-  minCharSpacing: 2,
+  // 增加字符间距，让字弦更加舒展
+  maxCharSpacing: 22,
+  minCharSpacing: 12,
 }
 
 const FONT_LOAD_TIMEOUT = 4000
@@ -254,7 +252,7 @@ function draw(): void {
   state.scaleX = canvas.width / image.naturalWidth
   state.scaleY = canvas.height / image.naturalHeight
 
-  state.groups = layoutStrings(strings, text)
+  state.groups = getHarpLayout(strings, text)
 
   renderGroups()
 }
@@ -263,7 +261,7 @@ function draw(): void {
 // 生成全部琴弦的字符排版数据
 // ========================================
 
-function layoutStrings(
+export function getHarpLayout(
   strings: StringLine[],
   text: string,
 ): StringGroup[] {
@@ -272,8 +270,7 @@ function layoutStrings(
   // Unicode 安全拆分字符
   const chars = Array.from(text)
 
-  // 竖琴：左边是低音长弦，右边是高音短弦
-  // 按 start.x 升序排列（从左到右：弦 47 → 弦 1）
+  // 按 start.x 升序排列，从左到右
   const orderedStrings = [...strings].sort(
     (a, b) => a.start.x - b.start.x,
   )
@@ -400,7 +397,7 @@ function layoutTextAlongString(
 }
 
 // ========================================
-// 绘制字符
+// 绘制字符 — 明亮金色与柔和光晕
 // ========================================
 
 function drawGlyphs(
@@ -415,7 +412,6 @@ function drawGlyphs(
 
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillStyle = TEXT_COLOR
 
   for (const glyph of glyphs) {
     ctx.save()
@@ -425,6 +421,10 @@ function drawGlyphs(
 
     ctx.font = `${glyph.fontSize}px ${FONT_FAMILY}`
 
+    // 明亮的香槟金文字
+    // 明亮的琥珀黄
+    const TEXT_COLOR = '#FFC000'
+    ctx.fillStyle = TEXT_COLOR
     ctx.fillText(glyph.character, 0, 0)
 
     ctx.restore()

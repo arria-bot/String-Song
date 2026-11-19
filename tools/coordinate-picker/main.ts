@@ -35,8 +35,8 @@ app.innerHTML = `
     >
       <img
         id="instrument-image"
-        src="/images/guqin.png"
-        alt="Guqin"
+        src="/images/krar.png"
+        alt="Krar"
         style="display: block;"
       >
 

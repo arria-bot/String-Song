@@ -59,10 +59,10 @@ const FONT_FAMILY = '"Noto Sans", "Helvetica Neue", Arial, sans-serif'
 
 const TYPOGRAPHY = {
   maxFontSize: 34,
-  minFontSize: 15,
+  minFontSize: 34,
 
   maxCharSpacing: 14,
-  minCharSpacing: 5,
+  minCharSpacing: 10,
 }
 
 const FONT_LOAD_TIMEOUT = 4000
@@ -254,7 +254,7 @@ function draw(): void {
   state.scaleX = canvas.width / image.naturalWidth
   state.scaleY = canvas.height / image.naturalHeight
 
-  state.groups = layoutStrings(strings, text)
+  state.groups = getUkuleleLayout(strings, text)
 
   renderGroups()
 }
@@ -263,7 +263,7 @@ function draw(): void {
 // 生成全部琴弦的字符排版数据
 // ========================================
 
-function layoutStrings(
+export function getUkuleleLayout(
   strings: StringLine[],
   text: string,
 ): StringGroup[] {
@@ -280,7 +280,7 @@ function layoutStrings(
   let charIndex = 0
 
   for (const line of orderedStrings) {
-    const result = layoutTextAlongString(
+    const result = TextAlongString(
       line,
       chars,
       charIndex,
@@ -305,7 +305,7 @@ function layoutStrings(
 // 计算一根琴弦上的字符排版
 // ========================================
 
-function layoutTextAlongString(
+function TextAlongString(
   line: StringLine,
   chars: string[],
   startIndex: number,

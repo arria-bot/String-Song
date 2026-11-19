@@ -59,10 +59,10 @@ const FONT_FAMILY = '"Noto Sans", "Arial Black", "Helvetica Neue", Arial, sans-s
 
 const TYPOGRAPHY = {
   maxFontSize: 38,
-  minFontSize: 16,
+  minFontSize: 38,
 
-  maxCharSpacing: 16,
-  minCharSpacing: 6,
+  maxCharSpacing: 10,
+  minCharSpacing: 10,
 }
 
 const FONT_LOAD_TIMEOUT = 4000
@@ -254,7 +254,7 @@ function draw(): void {
   state.scaleX = canvas.width / image.naturalWidth
   state.scaleY = canvas.height / image.naturalHeight
 
-  state.groups = layoutStrings(strings, text)
+  state.groups = getBassLayout(strings, text)
 
   renderGroups()
 }
@@ -263,7 +263,7 @@ function draw(): void {
 // 生成全部琴弦的字符排版数据
 // ========================================
 
-function layoutStrings(
+export function getBassLayout(
   strings: StringLine[],
   text: string,
 ): StringGroup[] {

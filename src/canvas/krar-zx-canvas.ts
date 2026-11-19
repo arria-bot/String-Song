@@ -1,5 +1,5 @@
-// ========================================
-// canvas/krar-zx-canvas.ts
+
+ // canvas/krar-zx-canvas.ts
 // 克拉尔静态字弦绘制
 //
 // 负责：
@@ -7,10 +7,7 @@
 // 2. 将阿姆哈拉文字沿琴弦从 start → end 方向排列
 // 3. 正确处理 Ge'ez Unicode 字符
 // 4. 根据实际字符宽度进行排版，避免重叠
-//
-// 使用方式：
-//   import { mountKrarStringCanvas } from './canvas/krar-zx-canvas'
-//   mountKrarStringCanvas(instrument)
+// 5. 字符从 start point 到 end point 逐渐缩小
 // ========================================
 
 import type { Instrument, StringLine } from '../types'
@@ -55,13 +52,16 @@ let resizeListening = false
 
 const TEXT_COLOR = 'rgba(92, 55, 30, 0.95)'
 
-const FONT_FAMILY = '"Noto Sans Ethiopic", "Noto Sans", "Ethiopia Jiret", sans-serif'
+const FONT_FAMILY =
+  '"Noto Sans Ethiopic", "Noto Sans", "Ethiopia Jiret", sans-serif'
 
+// start point 端字符更大，沿琴弦逐渐缩小
+// end point 端保持原来的 14px
 const TYPOGRAPHY = {
-  maxFontSize: 28,
-  minFontSize: 14,
+  maxFontSize: 70,
+  minFontSize: 34,
 
-  maxCharSpacing: 14,
+  maxCharSpacing: 8,
   minCharSpacing: 6,
 }
 
@@ -254,7 +254,7 @@ function draw(): void {
   state.scaleX = canvas.width / image.naturalWidth
   state.scaleY = canvas.height / image.naturalHeight
 
-  state.groups = layoutStrings(strings, text)
+  state.groups = getKrarLayout(strings, text)
 
   renderGroups()
 }
@@ -263,7 +263,7 @@ function draw(): void {
 // 生成全部琴弦的字符排版数据
 // ========================================
 
-function layoutStrings(
+export function getKrarLayout(
   strings: StringLine[],
   text: string,
 ): StringGroup[] {
