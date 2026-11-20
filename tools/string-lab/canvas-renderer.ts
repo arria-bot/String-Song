@@ -41,12 +41,14 @@ export function mountCanvasRenderer(
 
   container.append(canvas)
 
-  const ctx = canvas.getContext('2d')
+  const context = canvas.getContext('2d')
 
-  if (!ctx) {
-    canvas.remove()
-    return () => {}
+  if (!context) {
+  canvas.remove()
+  return () => {}
   }
+
+const ctx: CanvasRenderingContext2D = context
 
   let destroyed = false
 
