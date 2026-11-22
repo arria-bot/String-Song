@@ -10,34 +10,15 @@
 // 5. 字符从 start point 到 end point 逐渐缩小
 // ========================================
 
-import type { Instrument, StringLine } from '../types'
+import type { Glyph, Instrument, StringGroup, StringLine, CanvasState } from '../types'
 
 // ========================================
 // 类型定义
 // ========================================
+// Glyph 和 StringGroup 统一定义在 src/types.ts，
+// 五种乐器的 canvas 模块共用同一份，这里不再重复定义。
 
-export type Glyph = {
-  character: string
-  x: number
-  y: number
-  angle: number
-  fontSize: number
-}
 
-export type StringGroup = {
-  line: StringLine
-  glyphs: Glyph[]
-}
-
-type CanvasState = {
-  canvas: HTMLCanvasElement
-  image: HTMLImageElement
-  container: HTMLElement
-  instrument: Instrument
-  groups: StringGroup[]
-  scaleX: number
-  scaleY: number
-}
 
 // ========================================
 // 模块状态

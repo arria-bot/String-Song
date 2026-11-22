@@ -1,55 +1,28 @@
+// raw string coordinates and text turn into visible characters on screen
 
-import type { Instrument, StringLine } from '../types'
+// Data does not go straight from data/ to canvas/. Instead:
+// instruments.ts packs stringConfig (which holds strings coordinates and text) inside each instrument object.
+// When render() runs in main.ts, it picks const instrument = instruments[currentIndex] and calls mount*StringCanvas(instrument).
+// Inside mount*StringCanvas(instrument), the canvas saves instrument into state, and later draw() reads instrument.stringConfig?.strings and instrument.stringConfig?.text.
 
-// ========================================
-// 字符排版数据
-// ========================================
 
-export type Glyph = {
-  character: string
-  x: number
-  y: number
-  angle: number
-  fontSize: number
-}
+import type { Glyph, Instrument, StringGroup, StringLine, CanvasState } from '../types'
 
-// 一根琴弦及其对应的字符
-export type StringGroup = {
-  line: StringLine
-  glyphs: Glyph[]
-}
 
-// ========================================
-// 当前画布状态
-// ========================================
 
-type CanvasState = {
-  canvas: HTMLCanvasElement
-  image: HTMLImageElement
-  container: HTMLElement
-  instrument: Instrument
-
-  // 所有琴弦的排版数据
-  groups: StringGroup[]
-
-  // 当前画布的坐标缩放比例
-  scaleX: number
-  scaleY: number
-}
 
 let current: CanvasState | null = null
 
 let resizeListening = false
 
-// ========================================
-// 文字排版参数
-// 单位：原图像素
-// ========================================
+
 
 const TEXT_COLOR = 'rgba(255, 228, 184, 0.95)'
 
+// 思源宋体 or 默认衬线字体 serif 
 const FONT_FAMILY = '"Source Han Serif SC", serif'
 
+// 字体排版参数
 const TYPOGRAPHY = {
   maxFontSize: 40,
   minFontSize: 18,
@@ -58,6 +31,7 @@ const TYPOGRAPHY = {
   minCharSpacing: 8,
 }
 
+// 字体加载的“最长等待时间”，单位是毫秒（ms）
 const FONT_LOAD_TIMEOUT = 4000
 
 let fontReady = false
@@ -66,9 +40,9 @@ let fontReady = false
 // 对外入口：创建字弦画布
 // ========================================
 
-export function mountStringCanvas(instrument: Instrument): void {
-  // 没有字弦配置的乐器不需要创建 canvas
-  if (!instrument.stringConfig) {
+export function mountGuqinStringCanvas(instrument: Instrument): void {
+  // 先检查“要不要画”
+  if (!instrument.stringConfig) { // 如果这把琴没有 stringConfig（没有字弦配置）
     destroyCurrentCanvas()
     return
   }

@@ -3,11 +3,16 @@
 // 不负责把乐器画到屏幕上
 
 
-// 从 types.ts 拿“Instrument 长什么样”的图纸
-// 然后按图纸填五条数据（ 5 种乐器）
+// 类型定义	检查对象是否符合规定的结构
 import type { Instrument } from '../types'
 
-// 从 string-configs/guqin.ts 拿古琴的字弦配置
+// 从 string-configs/guqin.ts 提供古琴的 raw string coordinates and text
+// instruments.ts 将它们放进古琴对象的 stringConfig 属性
+// main.ts: mountGuqinStringCanvas(instrument)
+//          canvas 接收 instrument，然后从中读取：
+//          const strings = instrument.stringConfig?.strings
+//          const text = instrument.stringConfig?.text
+
 import { guqinStringConfig } from './string-configs/guqin'
 
 import { ukuleleStringConfig } from './string-configs/ukulele'
